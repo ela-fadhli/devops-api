@@ -25,6 +25,8 @@ class RequestLoggingFilter extends OncePerRequestFilter {
 	@Override
 	protected void doFilterInternal(HttpServletRequest req, HttpServletResponse res, FilterChain chain)
 			throws ServletException, IOException {
+		res.setHeader("X-Content-Type-Options", "nosniff"); // security headers flagged by ZAP
+		res.setHeader("Cross-Origin-Resource-Policy", "same-origin");
 		long start = System.nanoTime();
 		int status = 500; // stays 500 if the handler throws
 		try {

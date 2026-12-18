@@ -13,6 +13,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -53,6 +54,13 @@ class RequestLoggingTest {
 		assertThat(output.getOut())
 				.containsPattern("\"level\":\"ERROR\",\"logger\":\"[\\w.]+RequestLoggingFilter\"")
 				.contains("\"message\":\"GET /api/tasks/fail 500\"");
+	}
+
+	@Test
+	void apiResponsesCarrySecurityHeaders() throws Exception {
+		mockMvc.perform(get("/api/tasks"))
+				.andExpect(header().string("X-Content-Type-Options", "nosniff"))
+				.andExpect(header().string("Cross-Origin-Resource-Policy", "same-origin"));
 	}
 
 	@Test

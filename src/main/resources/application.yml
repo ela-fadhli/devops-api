@@ -9,6 +9,11 @@ spring:
       # Jackson 3 rejects a missing primitive by default; let "done" default to false
       fail-on-null-for-primitives: false
 
+springdoc:
+  # describe only the tasks API, not actuator
+  paths-to-match: /api/**
+  writer-with-default-pretty-printer: true
+
 logging:
   structured:
     # one JSON object per line (Elastic Common Schema): easy to parse and search

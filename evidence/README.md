@@ -13,7 +13,7 @@ Screenshots (PNG/JPG) and exported results, named after what they show. Exported
 - [x] Every endpoint and error case with real responses (201/200/204/404/400/500) — `api-curl-examples.txt`
 
 ## ci-cd/
-- [x] Full pipeline run green on main (all jobs visible) — `pipeline-main-build-test-then-docker.jpg`, `actions-8-runs-green.png`, `actions-first-runs-pr-and-main.png`, `actions-ci-codeql-dependency-runs.png`
+- [x] Full pipeline run green on main (all jobs visible) — `pipeline-main-build-test-then-docker.jpg`, `actions-8-runs-green.png`, `actions-first-runs-pr-and-main.png`, `actions-ci-codeql-dependency-runs.png`, `pipeline-pr-33-build-image-deploy.jpg`, `pipeline-main-deploy-from-dockerhub.jpg`
 - [x] Test reports and jar as run artifacts — `run-pr-21-success-artifacts.png`
 - [x] Branch protection on `main` (PR + required **Build & test** check) — `branch-protection-main.png`
 - [ ] A PR blocked by a failing test (shows the gate works) — optional, strong for Q&A
@@ -37,7 +37,7 @@ Screenshots (PNG/JPG) and exported results, named after what they show. Exported
 - [x] Code scanning tab after the fixes (0 open, 7 closed) — `codeql-main-alerts-fixed.png`
 - [x] Trivy image scan before the fix (59 OS vulnerabilities) — `trivy-image-before-fix.txt`
 - [x] Trivy registered as a code scanning tool — `trivy-tool-status.png`
-- [ ] ZAP report (HTML artifact from CI) → `zap-report.html`
+- [x] ZAP report — `zap-report.html` + `zap-report.json` (after fix), `zap-report-before-fix.html`
 - [x] Note of what was found and fixed/accepted — `findings.md` (updated per scan)
 
 ## kubernetes/
