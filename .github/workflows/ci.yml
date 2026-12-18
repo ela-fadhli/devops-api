@@ -282,6 +282,35 @@ jobs:
           kubectl -n "$NS" get deploy,pods -o wide
           echo "deployed $IMAGE"
 
+      # DAST: ZAP attacks the running service, driven by its OpenAPI spec.
+      # Policy: FAIL-level alerts fail the job; WARN-level are reported (step summary + artifact).
+      - name: DAST - ZAP API scan
+        env:
+          ZAP_IMAGE: ghcr.io/zaproxy/zaproxy:2.17.1@sha256:d0fa70b1d435b883ed66ab97f8b50a5406dc75e9fbaeef80a8884293c8f9437c
+        run: |
+          kubectl -n "$NS" port-forward svc/devops-api 8081:80 >/tmp/pf-zap.log 2>&1 &
+          for i in $(seq 1 20); do curl -sf localhost:8081/v3/api-docs >/dev/null && break; sleep 1; done
+          mkdir -p zap && cp .zap/rules.tsv zap/ && chmod 777 zap
+          rc=0
+          docker run --rm --network host -v "$PWD/zap:/zap/wrk:rw" "$ZAP_IMAGE" \
+            zap-api-scan.py -t http://localhost:8081/v3/api-docs -f openapi -c rules.tsv \
+            -r zap-report.html -J zap-report.json -w zap-report.md || rc=$?
+          cat zap/zap-report.md >> "$GITHUB_STEP_SUMMARY" || true
+          case $rc in
+            0) echo "ZAP: no alerts" ;;
+            2) echo "::warning::ZAP raised WARN-level alerts, see the report artifact" ;;
+            *) echo "::error::ZAP failed (exit $rc): FAIL-level alerts or scan error"; exit 1 ;;
+          esac
+
+      - name: Upload ZAP report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: zap-report
+          path: zap/zap-report.*
+          if-no-files-found: ignore
+          retention-days: 14
+
       - name: Diagnostics on failure
         if: failure()
         run: |

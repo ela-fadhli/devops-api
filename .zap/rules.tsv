@@ -1,0 +1,9 @@
+# ZAP rule overrides: <rule id> <TAB> IGNORE|WARN|FAIL|OUTOFSCOPE <TAB> <name or URL regex>
+# Every line needs a reason. Default: FAIL-level alerts fail the pipeline, WARN-level are reported.
+#
+# /api/tasks/fail returns 500 on purpose (demo error path for logs, metrics and traces).
+# The body is the standard Spring error JSON without a stack trace; these rules flag the 500 itself.
+# Excluded for that URL only, so they still apply to every other endpoint.
+100000	OUTOFSCOPE	http://.*/api/tasks/fail
+90022	OUTOFSCOPE	http://.*/api/tasks/fail
+10023	OUTOFSCOPE	http://.*/api/tasks/fail
