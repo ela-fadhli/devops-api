@@ -1,23 +1,35 @@
 # Evidence checklist
 
-Save screenshots as PNG with clear names (e.g. `ci/pipeline-green-main.png`). Exported reports go in the same folder.
+Screenshots (PNG/JPG) and exported results, named after what they show. Exported reports go in the same folder.
 
 ## github/
-- [ ] Issues list / Project board with all tasks
-- [ ] A merged PR with CI checks passing
+- [x] Issues list / Project board with all tasks — `project-board-18-issues-todo.png`, `issues-18-open-labels-top.png`, `issues-18-open-labels-bottom.png`
+- [x] A merged PR with CI checks passing — `pr-21-merged-check-passed.png`
+- [x] PR linked to its issue and closing it — `pr-19-closes-issue-1.png`, `pr-19-merged-board-to-done.png`, `issue-1-closed-by-pr.png`, `issues-1-to-3-closed.png`
 - [ ] Peer review **you gave** on a classmate's PR
 - [ ] Review **you received** and how you addressed it
 
-## ci/
-- [ ] Full pipeline run green on main (all jobs visible)
+## backend/
+- [x] Every endpoint and error case with real responses (201/200/204/404/400/500) — `api-curl-examples.txt`
+
+## ci-cd/
+- [x] Full pipeline run green on main (all jobs visible) — `pipeline-main-build-test-then-docker.jpg`, `actions-8-runs-green.png`, `actions-first-runs-pr-and-main.png`
+- [x] Test reports and jar as run artifacts — `run-pr-21-success-artifacts.png`
+- [x] Branch protection on `main` (PR + required **Build & test** check) — `branch-protection-main.png`
 - [ ] A PR blocked by a failing test (shows the gate works) — optional, strong for Q&A
-- [ ] Docker Hub page showing pushed tags
+
+## docker/
+- [x] Image size, non-root user, healthy container — `image-250mb-non-root-healthy.png`
+- [x] Docker Hub page showing pushed tags (`sha-<commit>` + `latest`) — `dockerhub-tags-sha-and-latest.png`, `dockerhub-public-page-tags.jpg` (public view)
 
 ## observability/
-- [ ] `/actuator/prometheus` output showing `http_server_requests_seconds_*`
-- [ ] Grafana dashboard: request rate, latency (p95), error rate
-- [ ] Sample structured JSON log lines (request + error, with traceId) → `sample-logs.json`
-- [ ] Jaeger trace view of one request
+- [x] `/actuator/prometheus` output showing `http_server_requests_seconds_*` — `prometheus-request-counts-terminal.png`, `prometheus-request-counts.txt`
+- [x] Prometheus scraping the app — `prometheus-targets.jpg`, `prometheus-requests-by-status.jpg`
+- [x] Grafana dashboard: request rate, latency (p95), error rate — `grafana-dashboard-traffic.jpg`
+- [x] JVM heap before/after the container memory limit (17.4 GiB → 371 MiB max) — `grafana-dashboard-jvm-memory-limit.jpg`
+- [x] Sample structured JSON log lines (request + error, with traceId) — `sample-logs.json`
+- [x] Jaeger trace view of one request — `jaeger-error-trace-local.png`, `jaeger-error-trace-compose.jpg`, `jaeger-trace-list-local.png`, `jaeger-trace-list-compose.jpg`
+- [x] Same request in logs and traces (matching traceId) — `trace-log-correlation.txt`
 
 ## security/
 - [ ] CodeQL / Semgrep results (Security tab or SARIF)

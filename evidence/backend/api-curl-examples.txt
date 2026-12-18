@@ -1,0 +1,39 @@
+# Tasks API — curl examples against the running container (docker compose), 2026-12-18T20:59Z
+
+$ curl -s -i -H 'Content-Type: application/json' -d '{"title":"Write Dockerfile"}' localhost:8080/api/tasks | sed -n '1p;/^Location/p;$p'
+HTTP/1.1 201 
+Location: /api/tasks/1
+{"id":1,"title":"Write Dockerfile","done":false}
+
+$ curl -s -i -H 'Content-Type: application/json' -d '{"title":"Set up CI","done":true}' localhost:8080/api/tasks | sed -n '1p;$p'
+HTTP/1.1 201 
+{"id":2,"title":"Set up CI","done":true}
+
+$ curl -s localhost:8080/api/tasks
+[{"id":1,"title":"Write Dockerfile","done":false},{"id":2,"title":"Set up CI","done":true}]
+
+$ curl -s localhost:8080/api/tasks/1
+{"id":1,"title":"Write Dockerfile","done":false}
+
+$ curl -s -X PUT -H 'Content-Type: application/json' -d '{"title":"Write Dockerfile","done":true}' localhost:8080/api/tasks/1
+{"id":1,"title":"Write Dockerfile","done":true}
+
+$ curl -s -i -X DELETE localhost:8080/api/tasks/2 | sed -n '1p'
+HTTP/1.1 204 
+
+
+$ curl -s -i localhost:8080/api/tasks/42 | sed -n '1p;$p'
+HTTP/1.1 404 
+{"detail":"Task 42 not found","status":404,"title":"Not Found"}
+
+$ curl -s -i -H 'Content-Type: application/json' -d '{"title":""}' localhost:8080/api/tasks | sed -n '1p;$p'
+HTTP/1.1 400 
+{"detail":"Invalid request content.","status":400,"title":"Bad Request","errors":["title: must not be blank"]}
+
+$ curl -s -i localhost:8080/api/tasks/fail | sed -n '1p;$p'
+HTTP/1.1 500 
+{"timestamp":"2026-12-18T20:59:45.130Z","status":500,"error":"Internal Server Error","path":"/api/tasks/fail"}
+
+$ curl -s localhost:8080/actuator/health
+{"groups":["liveness","readiness"],"status":"UP"}
+
