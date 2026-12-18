@@ -42,7 +42,19 @@ jobs:
         with:
           distribution: temurin
           java-version: '25'
-          cache: maven
+
+      # restore-keys: after a pom.xml change, start from the previous cache and download only
+      # what is new (a full download from Maven Central got HTTP 429 on shared runner IPs)
+      - name: Maven cache
+        if: matrix.language == 'java-kotlin'
+        uses: actions/cache@v6
+        with:
+          path: |
+            ~/.m2/repository
+            ~/.m2/wrapper
+          key: maven-codeql-${{ runner.os }}-${{ hashFiles('**/pom.xml', '.mvn/wrapper/maven-wrapper.properties') }}
+          restore-keys: |
+            maven-codeql-${{ runner.os }}-
 
       - name: Initialize CodeQL
         uses: github/codeql-action/init@v4

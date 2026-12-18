@@ -28,7 +28,18 @@ jobs:
         with:
           distribution: temurin
           java-version: '25'
-          cache: maven
+
+      # restore-keys: after a pom.xml change, start from the previous cache and download only
+      # what is new (a full download from Maven Central got HTTP 429 on shared runner IPs)
+      - name: Maven cache
+        uses: actions/cache@v6
+        with:
+          path: |
+            ~/.m2/repository
+            ~/.m2/wrapper
+          key: maven-build-${{ runner.os }}-${{ hashFiles('**/pom.xml', '.mvn/wrapper/maven-wrapper.properties') }}
+          restore-keys: |
+            maven-build-${{ runner.os }}-
 
       - name: Build and test
         run: ./mvnw -B -ntp verify
@@ -65,7 +76,18 @@ jobs:
         with:
           distribution: temurin
           java-version: '25'
-          cache: maven
+
+      # restore-keys: after a pom.xml change, start from the previous cache and download only
+      # what is new (a full download from Maven Central got HTTP 429 on shared runner IPs)
+      - name: Maven cache
+        uses: actions/cache@v6
+        with:
+          path: |
+            ~/.m2/repository
+            ~/.m2/wrapper
+          key: maven-scan-${{ runner.os }}-${{ hashFiles('**/pom.xml', '.mvn/wrapper/maven-wrapper.properties') }}
+          restore-keys: |
+            maven-scan-${{ runner.os }}-
 
       # Trivy reads ~/.m2; without it, it fetches every POM from Maven Central and gets rate-limited (429)
       - name: Resolve dependencies
