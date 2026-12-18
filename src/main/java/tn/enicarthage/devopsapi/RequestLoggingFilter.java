@@ -31,12 +31,13 @@ class RequestLoggingFilter extends OncePerRequestFilter {
 			chain.doFilter(req, res);
 			status = res.getStatus();
 		} finally {
+			String path = req.getRequestURI().replaceAll("[\r\n]", ""); // no forged log lines
 			log.atLevel(status >= 500 ? Level.ERROR : status >= 400 ? Level.WARN : Level.INFO)
 					.addKeyValue("http.method", req.getMethod())
-					.addKeyValue("http.path", req.getRequestURI())
+					.addKeyValue("http.path", path)
 					.addKeyValue("http.status", status)
 					.addKeyValue("duration_ms", (System.nanoTime() - start) / 1_000_000)
-					.log("{} {} {}", req.getMethod(), req.getRequestURI(), status);
+					.log("{} {} {}", req.getMethod(), path, status);
 		}
 	}
 }

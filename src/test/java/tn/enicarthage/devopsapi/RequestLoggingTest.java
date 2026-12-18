@@ -56,6 +56,18 @@ class RequestLoggingTest {
 	}
 
 	@Test
+	void lineBreaksInThePathCannotForgeLogLines(CapturedOutput output) throws Exception {
+		mockMvc.perform(get("/api/tasks/1").with(r -> {
+			r.setRequestURI("/api/tasks/1\r\nFAKE");
+			return r;
+		}));
+
+		assertThat(output.getOut())
+				.contains("\"path\":\"/api/tasks/1FAKE\"")
+				.doesNotContain("\\r\\nFAKE");
+	}
+
+	@Test
 	void requestLogLineCarriesTraceAndSpanIds(CapturedOutput output) throws Exception {
 		mockMvc.perform(get("/api/tasks"));
 
