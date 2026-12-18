@@ -1,0 +1,5 @@
+http_server_requests_seconds_count{application="devops-api",error="IllegalStateException",exception="IllegalStateException",method="GET",outcome="SERVER_ERROR",status="500",uri="/api/tasks/fail"} 1
+http_server_requests_seconds_count{application="devops-api",error="none",exception="none",method="GET",outcome="CLIENT_ERROR",status="404",uri="/api/tasks/{id}"} 1
+http_server_requests_seconds_count{application="devops-api",error="none",exception="none",method="GET",outcome="SUCCESS",status="200",uri="/api/tasks"} 5
+http_server_requests_seconds_count{application="devops-api",error="none",exception="none",method="POST",outcome="CLIENT_ERROR",status="400",uri="/api/tasks"} 1
+http_server_requests_seconds_count{application="devops-api",error="none",exception="none",method="POST",outcome="SUCCESS",status="201",uri="/api/tasks"} 3

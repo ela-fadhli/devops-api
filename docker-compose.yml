@@ -21,6 +21,12 @@ services:
       jaeger:
         condition: service_started
     restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          # the JVM sizes its heap from this (-XX:MaxRAMPercentage=75 → ~384 MB)
+          memory: 512M
+          cpus: "1.0"
     # healthcheck comes from the Dockerfile (liveness probe)
 
   prometheus:
