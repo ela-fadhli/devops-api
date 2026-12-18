@@ -56,6 +56,14 @@ class RequestLoggingTest {
 	}
 
 	@Test
+	void requestLogLineCarriesTraceAndSpanIds(CapturedOutput output) throws Exception {
+		mockMvc.perform(get("/api/tasks"));
+
+		assertThat(output.getOut())
+				.containsPattern("\"message\":\"GET /api/tasks 200\",\"traceId\":\"[0-9a-f]{32}\",\"spanId\":\"[0-9a-f]{16}\"");
+	}
+
+	@Test
 	void actuatorRequestsAreNotLogged(CapturedOutput output) throws Exception {
 		mockMvc.perform(get("/actuator/health"));
 
