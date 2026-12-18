@@ -11,7 +11,8 @@ permissions:
 
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  # cancel superseded PR runs, but never cut a push to main short mid-publish
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   build-test:
@@ -47,3 +48,70 @@ jobs:
           name: app-jar
           path: target/*.jar
           retention-days: 7
+
+  docker:
+    name: Docker image
+    needs: build-test
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      # push only from main; PRs build and smoke-test the image without publishing
+      PUSH: ${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/main' }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up Buildx
+        uses: docker/setup-buildx-action@v4
+
+      - name: Log in to Docker Hub
+        # skipped for PRs from forks, which have no access to secrets
+        if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+        uses: docker/login-action@v4
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Image tags
+        id: meta
+        uses: docker/metadata-action@v6
+        with:
+          images: docker.io/${{ secrets.DOCKERHUB_USERNAME }}/devops-api
+          tags: |
+            type=sha,prefix=sha-
+            type=ref,event=pr
+            type=raw,value=latest,enable={{is_default_branch}}
+
+      - name: Build image
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          load: true
+          tags: devops-api:ci
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Smoke test image
+        run: |
+          docker run -d --name app -p 8080:8080 devops-api:ci
+          for i in $(seq 1 30); do
+            curl -sf localhost:8080/actuator/health && break
+            sleep 2
+          done
+          curl -sf localhost:8080/actuator/health/readiness
+          test "$(docker exec app id -u)" = "10001"
+          curl -sf -H 'Content-Type: application/json' -d '{"title":"ci"}' localhost:8080/api/tasks
+      - name: Container logs on failure
+        if: failure()
+        run: docker logs app || true
+
+      - name: Push to Docker Hub
+        if: env.PUSH == 'true'
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
