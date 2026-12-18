@@ -13,7 +13,7 @@ Screenshots (PNG/JPG) and exported results, named after what they show. Exported
 - [x] Every endpoint and error case with real responses (201/200/204/404/400/500) — `api-curl-examples.txt`
 
 ## ci-cd/
-- [x] Full pipeline run green on main (all jobs visible) — `pipeline-main-build-test-then-docker.jpg`, `actions-8-runs-green.png`, `actions-first-runs-pr-and-main.png`
+- [x] Full pipeline run green on main (all jobs visible) — `pipeline-main-build-test-then-docker.jpg`, `actions-8-runs-green.png`, `actions-first-runs-pr-and-main.png`, `actions-ci-codeql-dependency-runs.png`
 - [x] Test reports and jar as run artifacts — `run-pr-21-success-artifacts.png`
 - [x] Branch protection on `main` (PR + required **Build & test** check) — `branch-protection-main.png`
 - [ ] A PR blocked by a failing test (shows the gate works) — optional, strong for Q&A
@@ -34,7 +34,9 @@ Screenshots (PNG/JPG) and exported results, named after what they show. Exported
 ## security/
 - [x] CodeQL results — `codeql-pr-28-both-jobs-green.jpg`, `codeql-security-overview-enabled.png`, `codeql-main-6-alerts-before-fix.png`
 - [x] CodeQL coverage: 8/8 Java and 2/2 workflow files scanned — `codeql-tool-status-files-scanned.png`
-- [ ] Code scanning tab after the fix (0 open, 6 closed) → `codeql-main-alerts-fixed.png`
+- [x] Code scanning tab after the fixes (0 open, 7 closed) — `codeql-main-alerts-fixed.png`
+- [x] Trivy image scan before the fix (59 OS vulnerabilities) — `trivy-image-before-fix.txt`
+- [ ] Trivy results in the Security tab (tool filter: Trivy) → `trivy-security-tab.png`
 - [ ] ZAP report (HTML artifact from CI) → `zap-report.html`
 - [x] Note of what was found and fixed/accepted — `findings.md` (updated per scan)
 

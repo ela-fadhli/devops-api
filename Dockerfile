@@ -21,7 +21,9 @@ LABEL org.opencontainers.image.title="devops-api" \
       org.opencontainers.image.description="Small tasks REST API (Spring Boot 4, Java 25)" \
       org.opencontainers.image.source="https://github.com/ela-fadhli/devops-api"
 
-RUN addgroup -S -g 10001 app && adduser -S -u 10001 -G app -h /app app
+# the base image lags behind Alpine security fixes: apply them at build time (Trivy policy, see CI)
+RUN apk upgrade --no-cache \
+    && addgroup -S -g 10001 app && adduser -S -u 10001 -G app -h /app app
 WORKDIR /app
 COPY --from=build --chown=10001:10001 /workspace/app.jar app.jar
 
