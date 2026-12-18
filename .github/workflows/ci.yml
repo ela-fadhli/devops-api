@@ -198,3 +198,93 @@ jobs:
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
           cache-from: type=gha
+
+  deploy:
+    name: Deploy to kind
+    needs: docker
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      NS: devops-api
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Create kind cluster
+        uses: helm/kind-action@ea822c7bf1874f08e5a491df991c228edffc3376 # v1.15.2
+        with:
+          cluster_name: ci
+          wait: 120s
+
+      # main: deploy the image just pushed to Docker Hub
+      - name: Use published image (main)
+        if: github.event_name != 'pull_request'
+        env:
+          REPO: docker.io/${{ secrets.DOCKERHUB_USERNAME }}/devops-api
+        run: echo "IMAGE=$REPO:sha-${GITHUB_SHA::7}" >> "$GITHUB_ENV"
+
+      # PRs: nothing is pushed, so rebuild the PR's image (from cache) and load it into the cluster
+      - name: Build PR image
+        if: github.event_name == 'pull_request'
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          load: true
+          tags: devops-api:pr-${{ github.event.pull_request.number }}
+          cache-from: type=gha
+      - name: Load PR image into kind
+        if: github.event_name == 'pull_request'
+        env:
+          IMAGE: devops-api:pr-${{ github.event.pull_request.number }}
+        run: |
+          kind load docker-image "$IMAGE" --name ci
+          echo "IMAGE=$IMAGE" >> "$GITHUB_ENV"
+
+      # overlay generated at deploy time: reuses k8s/ unchanged, only swaps the image
+      - name: Deploy manifests
+        run: |
+          mkdir -p deploy
+          cat > deploy/kustomization.yaml <<YAML
+          apiVersion: kustomize.config.k8s.io/v1beta1
+          kind: Kustomization
+          resources: [../k8s]
+          images:
+            - name: docker.io/elafadhli/devops-api
+              newName: ${IMAGE%:*}
+              newTag: ${IMAGE##*:}
+          YAML
+          if [ "${{ github.event_name }}" = pull_request ]; then
+            # the PR image exists only inside kind: never try to pull it
+            cat >> deploy/kustomization.yaml <<YAML
+          patches:
+            - target: {kind: Deployment, name: devops-api}
+              patch: |-
+                - op: add
+                  path: /spec/template/spec/containers/0/imagePullPolicy
+                  value: Never
+          YAML
+          fi
+          kubectl kustomize deploy | grep -E 'image:|imagePullPolicy'
+          kubectl apply -k deploy
+
+      - name: Wait for rollout
+        run: kubectl -n "$NS" rollout status deploy/devops-api --timeout=180s
+
+      - name: Smoke test
+        run: |
+          kubectl -n "$NS" port-forward svc/devops-api 8080:80 >/tmp/pf.log 2>&1 &
+          for i in $(seq 1 20); do curl -sf localhost:8080/actuator/health/readiness && break; sleep 1; done
+          echo
+          curl -sf localhost:8080/actuator/health/liveness; echo
+          curl -sf -H 'Content-Type: application/json' -d '{"title":"deployed by CI"}' localhost:8080/api/tasks; echo
+          curl -sf localhost:8080/api/tasks | grep -q 'deployed by CI'
+          test "$(curl -s -o /dev/null -w '%{http_code}' localhost:8080/api/tasks/999)" = 404
+          kubectl -n "$NS" get deploy,pods -o wide
+          echo "deployed $IMAGE"
+
+      - name: Diagnostics on failure
+        if: failure()
+        run: |
+          kubectl -n "$NS" get all,events --sort-by=.metadata.creationTimestamp || true
+          kubectl -n "$NS" describe pods || true
+          kubectl -n "$NS" logs -l app.kubernetes.io/name=devops-api --tail=100 --all-containers || true
