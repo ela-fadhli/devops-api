@@ -1,6 +1,13 @@
 spring:
   application:
     name: devops-api
+  mvc:
+    problemdetails:
+      enabled: true
+  jackson:
+    deserialization:
+      # Jackson 3 rejects a missing primitive by default; let "done" default to false
+      fail-on-null-for-primitives: false
 
 management:
   endpoints:
