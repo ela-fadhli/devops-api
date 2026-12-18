@@ -15,6 +15,7 @@ Screenshots (PNG/JPG) and exported results, named after what they show. Exported
 ## ci-cd/
 - [x] Full pipeline run green on main (all jobs visible) — `pipeline-main-build-test-then-docker.jpg`, `actions-8-runs-green.png`, `actions-first-runs-pr-and-main.png`, `actions-ci-codeql-dependency-runs.png`, `pipeline-pr-33-build-image-deploy.jpg`, `pipeline-main-deploy-from-dockerhub.jpg`
 - [x] Test reports and jar as run artifacts — `run-pr-21-success-artifacts.png`
+- [x] Maven cache restored from the previous key after a pom.xml change — `maven-cache-fallback.txt`
 - [x] Branch protection on `main` (PR + required **Build & test** check) — `branch-protection-main.png`
 - [ ] A PR blocked by a failing test (shows the gate works) — optional, strong for Q&A
 

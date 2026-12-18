@@ -1,0 +1,17 @@
+# Maven cache fallback (issue #36, PR #37)
+
+## Run 1 — commit 35c9c42: first run with the new cache, nothing to restore
+Build & test | Cache not found for input keys: maven-build-Linux-01cda25a5862e470afba82d9a3c639c423e50352118e232eab7ca31240ca92e0, maven-build-Linux-
+Build & test | Cache saved with key: maven-build-Linux-01cda25a5862e470afba82d9a3c639c423e50352118e232eab7ca31240ca92e0
+Dependency scan (Trivy) | Cache not found for input keys: maven-scan-Linux-01cda25a5862e470afba82d9a3c639c423e50352118e232eab7ca31240ca92e0, maven-scan-Linux-
+Dependency scan (Trivy) | Cache saved with key: maven-scan-Linux-01cda25a5862e470afba82d9a3c639c423e50352118e232eab7ca31240ca92e0
+SAST (java-kotlin) | Cache not found for input keys: maven-codeql-Linux-01cda25a5862e470afba82d9a3c639c423e50352118e232eab7ca31240ca92e0, maven-codeql-Linux-
+SAST (java-kotlin) | Cache saved with key: maven-codeql-Linux-01cda25a5862e470afba82d9a3c639c423e50352118e232eab7ca31240ca92e0
+
+## Run 2 — commit b40348c: pom.xml changed (comment only) → new key, previous cache restored
+Build & test | Cache restored from key: maven-build-Linux-01cda25a5862e470afba82d9a3c639c423e50352118e232eab7ca31240ca92e0
+Build & test | Cache saved with key: maven-build-Linux-882adf03940b02a6e9761fd5242d8914314ac0f9b37ceebc8f9dd10092269404
+Dependency scan (Trivy) | Cache restored from key: maven-scan-Linux-01cda25a5862e470afba82d9a3c639c423e50352118e232eab7ca31240ca92e0
+Dependency scan (Trivy) | Cache saved with key: maven-scan-Linux-882adf03940b02a6e9761fd5242d8914314ac0f9b37ceebc8f9dd10092269404
+SAST (java-kotlin) | Cache restored from key: maven-codeql-Linux-01cda25a5862e470afba82d9a3c639c423e50352118e232eab7ca31240ca92e0
+SAST (java-kotlin) | Cache saved with key: maven-codeql-Linux-882adf03940b02a6e9761fd5242d8914314ac0f9b37ceebc8f9dd10092269404
