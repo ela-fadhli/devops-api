@@ -9,6 +9,20 @@ spring:
       # Jackson 3 rejects a missing primitive by default; let "done" default to false
       fail-on-null-for-primitives: false
 
+logging:
+  structured:
+    # one JSON object per line (Elastic Common Schema): easy to parse and search
+    format:
+      console: ecs
+    ecs:
+      service:
+        environment: ${APP_ENV:local}
+    json:
+      stacktrace:
+        # keep error logs readable: drop repeated framework frames
+        include-common-frames: false
+        max-throwable-depth: 5
+
 management:
   endpoints:
     web:

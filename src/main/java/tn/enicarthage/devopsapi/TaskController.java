@@ -5,6 +5,7 @@ import java.net.URI;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicLong;
 import org.springframework.http.HttpStatus;
@@ -33,7 +34,7 @@ public class TaskController {
 
 	@PostMapping
 	public ResponseEntity<Task> create(@Valid @RequestBody Task body) {
-		Task task = body.withId(nextId.getAndIncrement());
+		Task task = new Task(nextId.getAndIncrement(), body.title(), body.done());
 		tasks.put(task.id(), task);
 		return ResponseEntity.created(URI.create("/api/tasks/" + task.id())).body(task);
 	}
@@ -41,7 +42,7 @@ public class TaskController {
 	@PutMapping("/{id}")
 	public Task update(@PathVariable long id, @Valid @RequestBody Task body) {
 		find(id);
-		Task task = body.withId(id);
+		Task task = new Task(id, body.title(), body.done());
 		tasks.put(id, task);
 		return task;
 	}
@@ -49,9 +50,7 @@ public class TaskController {
 	@DeleteMapping("/{id}")
 	@ResponseStatus(HttpStatus.NO_CONTENT)
 	public void delete(@PathVariable long id) {
-		if (tasks.remove(id) == null) {
-			throw notFound(id);
-		}
+		Optional.ofNullable(tasks.remove(id)).orElseThrow(() -> notFound(id));
 	}
 
 	/** Deliberate failure, used to demo errors in logs, metrics and traces. */
@@ -69,11 +68,7 @@ public class TaskController {
 	}
 
 	private Task find(long id) {
-		Task task = tasks.get(id);
-		if (task == null) {
-			throw notFound(id);
-		}
-		return task;
+		return Optional.ofNullable(tasks.get(id)).orElseThrow(() -> notFound(id));
 	}
 
 	private static ResponseStatusException notFound(long id) {

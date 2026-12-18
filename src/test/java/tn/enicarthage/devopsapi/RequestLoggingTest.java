@@ -1,0 +1,64 @@
+package tn.enicarthage.devopsapi;
+
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.http.MediaType;
+import org.springframework.test.web.servlet.MockMvc;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+
+@SpringBootTest
+@AutoConfigureMockMvc
+@ExtendWith(OutputCaptureExtension.class)
+class RequestLoggingTest {
+
+	@Autowired
+	private MockMvc mockMvc;
+
+	@Test
+	void successfulRequestIsLoggedAsJsonAtInfo(CapturedOutput output) throws Exception {
+		mockMvc.perform(post("/api/tasks").contentType(MediaType.APPLICATION_JSON).content("{\"title\":\"logged\"}"));
+
+		assertThat(output.getOut())
+				.contains("\"message\":\"POST /api/tasks 201\"")
+				.contains("\"http\":{\"method\":\"POST\",\"path\":\"/api/tasks\",\"status\":201}")
+				.contains("\"duration_ms\":")
+				.contains("\"service\":{\"name\":\"devops-api\"");
+	}
+
+	@Test
+	void clientErrorIsLoggedAtWarn(CapturedOutput output) throws Exception {
+		mockMvc.perform(get("/api/tasks/777777"));
+
+		assertThat(output.getOut())
+				.containsPattern("\"level\":\"WARN\",\"logger\":\"[\\w.]+RequestLoggingFilter\"")
+				.contains("\"message\":\"GET /api/tasks/777777 404\"");
+	}
+
+	@Test
+	void serverErrorIsLoggedAtError(CapturedOutput output) {
+		try {
+			mockMvc.perform(get("/api/tasks/fail"));
+		} catch (Exception expected) {
+			// MockMvc rethrows the handler exception; the filter has already logged it
+		}
+
+		assertThat(output.getOut())
+				.containsPattern("\"level\":\"ERROR\",\"logger\":\"[\\w.]+RequestLoggingFilter\"")
+				.contains("\"message\":\"GET /api/tasks/fail 500\"");
+	}
+
+	@Test
+	void actuatorRequestsAreNotLogged(CapturedOutput output) throws Exception {
+		mockMvc.perform(get("/actuator/health"));
+
+		assertThat(output.getOut()).doesNotContain("GET /actuator/health");
+	}
+}
