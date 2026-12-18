@@ -58,7 +58,7 @@ class RequestLoggingTest {
 	@Test
 	void lineBreaksInThePathCannotForgeLogLines(CapturedOutput output) throws Exception {
 		mockMvc.perform(get("/api/tasks/1").with(r -> {
-			r.setRequestURI("/api/tasks/1\r\nFAKE");
+			r.setRequestURI("/api/tasks/1\r\nFA\u2028KE");
 			return r;
 		}));
 
