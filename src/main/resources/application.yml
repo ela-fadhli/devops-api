@@ -13,8 +13,16 @@ management:
   endpoints:
     web:
       exposure:
-        include: health,info
+        include: health,info,metrics,prometheus
   endpoint:
     health:
       probes:
         enabled: true
+  metrics:
+    tags:
+      # added to every metric, so dashboards can filter by service
+      application: ${spring.application.name}
+    distribution:
+      # histogram buckets let Prometheus compute p95/p99 latency
+      percentiles-histogram:
+        http.server.requests: true
