@@ -33,6 +33,7 @@ Screenshots (PNG/JPG) and exported results, named after what they show. Exported
 
 ## security/
 - [x] CodeQL results — `codeql-pr-28-both-jobs-green.jpg`, `codeql-security-overview-enabled.png`, `codeql-main-6-alerts-before-fix.png`
+- [x] CodeQL coverage: 8/8 Java and 2/2 workflow files scanned — `codeql-tool-status-files-scanned.png`
 - [ ] Code scanning tab after the fix (0 open, 6 closed) → `codeql-main-alerts-fixed.png`
 - [ ] ZAP report (HTML artifact from CI) → `zap-report.html`
 - [x] Note of what was found and fixed/accepted — `findings.md` (updated per scan)

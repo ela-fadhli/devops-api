@@ -9,6 +9,8 @@ Every finding is either fixed or accepted with a reason.
 | `java-kotlin` | real Maven build (`javac --release 25`), `security-extended` suite | 124 |
 | `actions` | the workflow files themselves | 23 |
 
+Coverage (Tools → CodeQL): **8/8 Java files** (4 main + 4 test) and **2/2 workflow files** scanned — `codeql-tool-status-files-scanned.png`.
+
 ### First full scan of `main` (after PR #28) — 6 alerts, all Medium
 
 Screenshot: `codeql-main-6-alerts-before-fix.png`.
