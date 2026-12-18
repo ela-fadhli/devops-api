@@ -1,0 +1,21 @@
+# Rolling update with zero downtime (maxUnavailable: 0, maxSurge: 1, preStop sleep 5s)
+# a pod in the cluster called http://devops-api.devops-api.svc every 100 ms during the update and the rollback
+
+$ kubectl -n devops-api set image deploy/devops-api app=docker.io/elafadhli/devops-api:sha-119212b
+deployment.apps/devops-api image updated
+
+$ kubectl -n devops-api rollout status deploy/devops-api
+deployment "devops-api" successfully rolled out
+
+$ kubectl -n devops-api rollout undo deploy/devops-api   # back to sha-8c2e13d
+deployment.apps/devops-api rolled back
+deployment "devops-api" successfully rolled out
+
+$ kubectl -n devops-api get deploy devops-api -o jsonpath='{..image}'
+docker.io/elafadhli/devops-api:sha-8c2e13d
+
+$ kubectl logs loadtest   # the in-cluster request loop
+requests during rollout: 1000 x 200, 0 failed
+
+# Before preStop was added, the same test gave: 895 x 200, 5 failed (connection refused while the old pod
+# shut down before the Service stopped routing to it). With preStop sleep 5s: 1000 x 200, 0 failed.

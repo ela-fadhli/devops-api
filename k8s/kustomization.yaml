@@ -1,0 +1,15 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: devops-api
+labels:
+  - pairs:
+      app.kubernetes.io/part-of: devops-api
+    includeSelectors: false
+resources:
+  - namespace.yaml
+  - configmap.yaml
+  - deployment.yaml
+  - service.yaml
+images:
+  - name: docker.io/elafadhli/devops-api
+    newTag: sha-8c2e13d   # CD replaces this with the tag it just pushed
