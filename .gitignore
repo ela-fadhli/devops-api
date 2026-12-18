@@ -21,6 +21,8 @@ build/
 zap-*.html
 zap-*.json
 *.sarif
+!evidence/**/zap-*.html
+!evidence/**/zap-*.json
 
 # LaTeX build files
 report/*.aux
