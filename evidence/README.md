@@ -32,9 +32,10 @@ Screenshots (PNG/JPG) and exported results, named after what they show. Exported
 - [x] Same request in logs and traces (matching traceId) — `trace-log-correlation.txt`
 
 ## security/
-- [ ] CodeQL / Semgrep results (Security tab or SARIF)
+- [x] CodeQL results — `codeql-pr-28-both-jobs-green.jpg`, `codeql-security-overview-enabled.png`, `codeql-main-6-alerts-before-fix.png`
+- [ ] Code scanning tab after the fix (0 open, 6 closed) → `codeql-main-alerts-fixed.png`
 - [ ] ZAP report (HTML artifact from CI) → `zap-report.html`
-- [ ] Note of what was found and fixed/accepted
+- [x] Note of what was found and fixed/accepted — `findings.md` (updated per scan)
 
 ## kubernetes/
 - [ ] `kubectl get all -n <ns>` output
