@@ -1,0 +1,70 @@
+# Local stack: API + metrics (Prometheus), dashboards (Grafana) and traces (Jaeger).
+#   docker compose up -d --build
+# Ports are bound to 127.0.0.1 only: this stack is for local use.
+#   API         http://localhost:8080/api/tasks
+#   Prometheus  http://localhost:9090   (Status > Targets)
+#   Grafana     http://localhost:3000   (anonymous viewer; admin/admin or $GRAFANA_ADMIN_PASSWORD)
+#   Jaeger      http://localhost:16686  (service: devops-api)
+
+name: devops-api
+
+services:
+  app:
+    build: .
+    image: devops-api:local
+    ports:
+      - "127.0.0.1:8080:8080"
+    environment:
+      APP_ENV: compose
+      MANAGEMENT_OPENTELEMETRY_TRACING_EXPORT_OTLP_ENDPOINT: http://jaeger:4318/v1/traces
+    depends_on:
+      jaeger:
+        condition: service_started
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          # the JVM sizes its heap from this (-XX:MaxRAMPercentage=75 → ~384 MB)
+          memory: 512M
+          cpus: "1.0"
+    # healthcheck comes from the Dockerfile (liveness probe)
+
+  prometheus:
+    image: prom/prometheus:v3.17.0
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.retention.time=2d
+    volumes:
+      - ./observability/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    ports:
+      - "127.0.0.1:9090:9090"
+    depends_on:
+      app:
+        condition: service_healthy
+    restart: unless-stopped
+
+  grafana:
+    image: grafana/grafana:13.3.3
+    environment:
+      # local demo only: anonymous read-only access, admin password overridable
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-admin}
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/devops-api.json
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+    volumes:
+      - ./observability/grafana/provisioning/datasources:/etc/grafana/provisioning/datasources:ro
+      - ./observability/grafana/provisioning/dashboards:/etc/grafana/provisioning/dashboards:ro
+      - ./observability/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    ports:
+      - "127.0.0.1:3000:3000"
+    depends_on:
+      - prometheus
+    restart: unless-stopped
+
+  jaeger:
+    image: jaegertracing/jaeger:2.23.0
+    ports:
+      - "127.0.0.1:16686:16686"   # UI; OTLP (4318) stays on the internal network
+    restart: unless-stopped

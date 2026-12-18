@@ -1,0 +1,6 @@
+# Same request seen in the app log (JSON) and in Jaeger: trace d359f79725c24a114da5a5d2139fbc6f
+# Log line (docker compose logs app):
+{"@timestamp":"2026-12-18T20:52:03.432785599Z","log":{"level":"ERROR","logger":"tn.enicarthage.devopsapi.RequestLoggingFilter"},"process":{"pid":1,"thread":{"name":"http-nio-8080-exec-10"}},"service":{"name":"devops-api","version":"0.0.1-SNAPSHOT","environment":"compose"},"message":"GET /api/tasks/fail 500","traceId":"d359f79725c24a114da5a5d2139fbc6f","spanId":"31ee5d093c7c4703","http":{"method":"GET","path":"/api/tasks/fail","status":500},"duration_ms":0,"ecs":{"version":"8.11"}}
+
+# Jaeger span (GET http://localhost:16686/api/v3/traces/d359f79725c24a114da5a5d2139fbc6f):
+{"traceId":"d359f79725c24a114da5a5d2139fbc6f","spanId":"31ee5d093c7c4703","name":"http get /api/tasks/fail","status":{"message":"Simulated failure","code":2},"exception":"IllegalStateException"}
