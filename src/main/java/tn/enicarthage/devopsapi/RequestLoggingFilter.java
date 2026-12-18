@@ -31,7 +31,7 @@ class RequestLoggingFilter extends OncePerRequestFilter {
 			chain.doFilter(req, res);
 			status = res.getStatus();
 		} finally {
-			String path = req.getRequestURI().replaceAll("[\r\n]", ""); // no forged log lines
+			String path = req.getRequestURI().replaceAll("\\R", ""); // strip line breaks: no forged log lines
 			log.atLevel(status >= 500 ? Level.ERROR : status >= 400 ? Level.WARN : Level.INFO)
 					.addKeyValue("http.method", req.getMethod())
 					.addKeyValue("http.path", path)
