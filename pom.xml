@@ -14,7 +14,6 @@
 	<name>devops-api</name>
 	<description>Small REST API used to demonstrate a full DevOps pipeline</description>
 
-	<!-- cache fallback test, reverted in the next commit -->
 	<properties>
 		<java.version>25</java.version>
 	</properties>
