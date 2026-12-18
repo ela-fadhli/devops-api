@@ -1,0 +1,19 @@
+# Self-healing: delete a pod, the Deployment's ReplicaSet replaces it
+
+$ kubectl -n devops-api get pods
+NAME                          READY   STATUS    RESTARTS   AGE
+devops-api-7df98bd456-jjsjt   1/1     Running   0          73s
+devops-api-7df98bd456-s2lln   1/1     Running   0          73s
+
+$ kubectl -n devops-api delete pod devops-api-7df98bd456-jjsjt
+pod "devops-api-7df98bd456-jjsjt" deleted from devops-api namespace
+
+$ kubectl -n devops-api get pods   # 2s later
+NAME                          READY   STATUS    RESTARTS   AGE
+devops-api-7df98bd456-s2lln   1/1     Running   0          76s
+devops-api-7df98bd456-v9wjr   0/1     Running   0          2s
+
+$ kubectl -n devops-api get pods   # once ready
+NAME                          READY   STATUS    RESTARTS   AGE
+devops-api-7df98bd456-s2lln   1/1     Running   0          83s
+devops-api-7df98bd456-v9wjr   1/1     Running   0          9s

@@ -1,0 +1,46 @@
+# kind cluster 'devops' (Kubernetes v1.37.0), 2026-12-18T22:12Z
+
+$ kubectl apply -k k8s/ --dry-run=server | sed 's/ (server dry run)//'
+namespace/devops-api unchanged
+configmap/devops-api unchanged
+service/devops-api unchanged
+deployment.apps/devops-api unchanged
+
+$ kubectl -n devops-api get all
+NAME                              READY   STATUS    RESTARTS   AGE
+pod/devops-api-7df98bd456-jjsjt   1/1     Running   0          58s
+pod/devops-api-7df98bd456-s2lln   1/1     Running   0          58s
+
+NAME                 TYPE        CLUSTER-IP     EXTERNAL-IP   PORT(S)   AGE
+service/devops-api   ClusterIP   10.96.57.121   <none>        80/TCP    58s
+
+NAME                         READY   UP-TO-DATE   AVAILABLE   AGE
+deployment.apps/devops-api   2/2     2            2           58s
+
+NAME                                    DESIRED   CURRENT   READY   AGE
+replicaset.apps/devops-api-7df98bd456   2         2         2       58s
+
+$ kubectl get ns devops-api --show-labels
+NAME         STATUS   AGE   LABELS
+devops-api   Active   58s   app.kubernetes.io/part-of=devops-api,kubernetes.io/metadata.name=devops-api,pod-security.kubernetes.io/enforce-version=latest,pod-security.kubernetes.io/enforce=restricted
+
+$ kubectl -n devops-api get pod -l app.kubernetes.io/name=devops-api -o jsonpath='{range .items[*]}{.metadata.name}  uid={.spec.securityContext.runAsUser} readOnlyRootFs={.spec.containers[0].securityContext.readOnlyRootFilesystem} drop={.spec.containers[0].securityContext.capabilities.drop}  limits={.spec.containers[0].resources.limits}{"\n"}{end}'
+devops-api-7df98bd456-jjsjt  uid=10001 readOnlyRootFs=true drop=["ALL"]  limits={"cpu":"1","memory":"512Mi"}
+devops-api-7df98bd456-s2lln  uid=10001 readOnlyRootFs=true drop=["ALL"]  limits={"cpu":"1","memory":"512Mi"}
+
+# through: kubectl -n devops-api port-forward svc/devops-api 8080:80
+
+$ curl -s localhost:18081/actuator/health
+{"groups":["liveness","readiness"],"status":"UP"}
+$ curl -s -i -H 'Content-Type: application/json' -d '{"title":"deployed on kind"}' localhost:18081/api/tasks | sed -n '1p;$p'
+HTTP/1.1 201 
+{"id":1,"title":"deployed on kind","done":false}
+$ curl -s localhost:18081/api/tasks
+[{"id":1,"title":"deployed on kind","done":false}]
+$ curl -s localhost:18081/actuator/prometheus | grep '^jvm_memory_max_bytes' | grep 'area="heap"'  # summed
+max heap = 371 MiB = Eden 102.5 + Survivor 12.75 + Tenured 256 (75% of the 512Mi limit; SerialGC because the CPU limit is 1)
+
+$ kubectl -n devops-api logs deploy/devops-api --tail=200 | grep -m1 RequestLoggingFilter
+Found 2 pods, using pod/devops-api-7df98bd456-jjsjt
+{"@timestamp":"2026-12-18T22:12:58.705384024Z","log":{"level":"INFO","logger":"tn.enicarthage.devopsapi.RequestLoggingFilter"},"process":{"pid":1,"thread":{"name":"http-nio-8080-exec-7"}},"service":{"name":"devops-api","version":"0.0.1-SNAPSHOT","environment":"k8s"},"message":"POST /api/tasks 201","traceId":"2d7255242dc617d4e2525506bcc04b93","spanId":"a47355d27f8e2c63","http":{"method":"POST","path":"/api/tasks","status":201},"duration_ms":59,"ecs":{"version":"8.11"}}
+

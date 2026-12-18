@@ -36,11 +36,12 @@ Screenshots (PNG/JPG) and exported results, named after what they show. Exported
 - [x] CodeQL coverage: 8/8 Java and 2/2 workflow files scanned — `codeql-tool-status-files-scanned.png`
 - [x] Code scanning tab after the fixes (0 open, 7 closed) — `codeql-main-alerts-fixed.png`
 - [x] Trivy image scan before the fix (59 OS vulnerabilities) — `trivy-image-before-fix.txt`
-- [ ] Trivy results in the Security tab (tool filter: Trivy) → `trivy-security-tab.png`
+- [x] Trivy registered as a code scanning tool — `trivy-tool-status.png`
 - [ ] ZAP report (HTML artifact from CI) → `zap-report.html`
 - [x] Note of what was found and fixed/accepted — `findings.md` (updated per scan)
 
 ## kubernetes/
-- [ ] `kubectl get all -n <ns>` output
-- [ ] curl to the service through port-forward/NodePort
-- [ ] Rolling update or pod restart self-healing (optional, good demo)
+- [x] `kubectl get all`, namespace policy, pod security settings — `kubectl-deploy-and-curl.txt`
+- [x] curl to the service through port-forward (201, list, health, heap 371 MiB, JSON log) — `kubectl-deploy-and-curl.txt`
+- [x] Self-healing: deleted pod replaced in ~9 s — `self-healing.txt`
+- [x] Rolling update + rollback under load: 1000/1000 requests OK — `rolling-update.txt`
