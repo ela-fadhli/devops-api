@@ -1,0 +1,111 @@
+\documentclass[10pt,a4paper]{article}
+\usepackage[margin=1.55cm,top=1.3cm,bottom=1.5cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,microtype}
+\usepackage{booktabs,tabularx,array}
+\usepackage{enumitem}
+\usepackage{titlesec}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,fit,backgrounds,calc}
+\usepackage[hidelinks]{hyperref}
+
+\definecolor{accent}{HTML}{1F5FA8}
+\titleformat{\section}{\normalsize\bfseries\color{accent}}{\thesection}{0.5em}{}
+\titlespacing*{\section}{0pt}{0.75ex}{0.35ex}
+\setlist{nosep,leftmargin=1.2em}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.35ex}
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+\renewcommand{\arraystretch}{1.08}
+\pagestyle{empty}
+
+\begin{document}
+
+{\Large\bfseries devops-api: a small API through the full DevOps loop}\\[0.4ex]
+Ela Fadhli \textperiodcentered{} ENICarthage \textperiodcentered{} DevOps project \textperiodcentered{} December 2026\\
+\small Code: \url{https://github.com/ela-fadhli/devops-api} \quad Image: \url{https://hub.docker.com/r/elafadhli/devops-api}
+\normalsize
+
+\section{Scope and architecture}
+A tasks REST API (create, list, get, update, delete; Java~25, Spring Boot~4.2.1, in-memory store) kept under 150 lines of production code (final: 142) so that the effort goes into the pipeline around it. Work was tracked as GitHub issues on a project board; every change went through its own branch and pull request, reviewed by CI, with \texttt{main} protected by a required \emph{Build \& test} check.
+
+\begin{center}
+\begin{tikzpicture}[
+  node distance=5mm and 7mm, font=\footnotesize,
+  box/.style={draw=accent, rounded corners=2pt, fill=accent!6, align=center, inner sep=3pt, minimum height=8mm, minimum width=19mm},
+  rbox/.style={box, fill=white},
+  arr/.style={-{Stealth[length=2mm]}, thick, accent!70!black},
+  lab/.style={font=\scriptsize\itshape, text=gray!70!black}]
+  % delivery pipeline
+  \node[box] (dev) {Developer\\pull request};
+  \node[box, right=of dev] (ci) {Build \& test\\GitHub Actions};
+  \node[box, right=of ci] (img) {Docker image\\smoke, Trivy};
+  \node[box, right=10mm of img] (hub) {Docker Hub\\\texttt{sha-<commit>}};
+  \node[box, right=of hub] (kind) {kind cluster\\deploy, smoke};
+  \node[box, right=of kind] (zap) {OWASP ZAP\\DAST};
+  \node[box, above=4mm of $(ci)!0.5!(img)$, minimum width=34mm] (codeql) {CodeQL (SAST) \textperiodcentered{} Trivy (CVEs)\\run alongside every build};
+  \draw[arr] (dev) -- (ci); \draw[arr] (ci) -- (img);
+  \draw[arr] (img) -- node[lab, above]{main} (hub);
+  \draw[arr] (hub) -- (kind); \draw[arr] (kind) -- (zap);
+  \draw[thick, accent!70!black, densely dotted] (ci.north) -- (ci.north |- codeql.south); \draw[thick, accent!70!black, densely dotted] (img.north) -- (img.north |- codeql.south);
+  % runtime
+  \node[rbox, below=11mm of img] (app) {devops-api\\Actuator};
+  \node[rbox, left=12mm of app] (jaeger) {Jaeger\\traces};
+  \node[rbox, right=12mm of app] (prom) {Prometheus\\metrics};
+  \node[rbox, right=of prom] (graf) {Grafana\\dashboard};
+  \node[rbox, right=12mm of graf] (logs) {stdout\\JSON logs};
+  \draw[arr] (app) -- node[lab, above]{OTLP} (jaeger);
+  \draw[arr] (prom) -- node[lab, above]{scrape} (app);
+  \draw[arr] (prom) -- (graf);
+  \draw[arr] (app.south) -- ++(0,-3mm) -| node[lab, pos=0.25, below]{one line per request, with traceId} (logs.south);
+  \begin{scope}[on background layer]
+    \node[draw=gray!50, dashed, rounded corners, fit=(jaeger)(app)(prom)(graf)(logs), inner xsep=4pt, inner ysep=7pt] (rt) {};
+  \end{scope}
+  \node[lab, anchor=south west] at (rt.north west) {runtime (Docker Compose or Kubernetes)};
+\end{tikzpicture}
+\end{center}
+
+\section{Tools and why}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright}p{2.3cm}>{\raggedright\arraybackslash}p{4.4cm}L@{}}
+\toprule
+Area & Tool & Why this one \\ \midrule
+CI/CD & GitHub Actions, one workflow & next to the code; one graph build\,\(\to\)\,image\,\(\to\)\,deploy for the same commit; third-party actions pinned by commit SHA \\
+Containers & multi-stage Dockerfile, Compose & JDK only at build time; JRE Alpine runtime as UID 10001; Compose runs app, Prometheus, Grafana, Jaeger with one command \\
+Kubernetes & kind + kustomize & real Kubernetes inside a CI runner or a laptop; plain YAML, only the image tag changes per deploy \\
+Metrics & Actuator, Micrometer, Prometheus, Grafana & request count and latency histograms for free; dashboard provisioned from files, reviewed in PRs \\
+Logs, traces & Boot structured logs (ECS), OpenTelemetry, Jaeger & configuration instead of code; the same \texttt{traceId} links a log line to its trace \\
+Security & CodeQL, Trivy, OWASP ZAP & data-flow analysis of our code; CVEs in what we ship but did not write; attacks on the running service, driven by an OpenAPI spec \\
+\bottomrule
+\end{tabularx}
+
+\section{CI/CD}
+Every pull request and push to \texttt{main}: \textbf{Build \& test} (\texttt{mvnw verify}, 22 tests) \(\to\) \textbf{Docker image} (build, smoke test: health, non-root, POST; Trivy; on \texttt{main} push \texttt{sha-<commit>} and \texttt{latest}) \(\to\) \textbf{Deploy to kind} (new cluster, apply \texttt{k8s/} with the new image, wait for rollout, smoke test, ZAP). A parallel job scans Maven dependencies with Trivy; CodeQL runs on PRs, \texttt{main} and weekly. PRs deploy their own image loaded into kind, so a broken manifest fails \emph{before} merge; \texttt{main} deploys the image pulled back from Docker Hub. Gates: failing test, fixable CRITICAL CVE (checked before the push), failed rollout or smoke test, FAIL-level ZAP alert.
+
+\section{Observability}
+\textbf{Metrics}: \texttt{/actuator/prometheus} scraped every 10\,s; a 10-panel Grafana dashboard (request rate, p95 latency, 5xx rate, status codes, errors by exception, JVM heap, CPU). \textbf{Logs}: one JSON line per request (method, path, status, duration, \texttt{traceId}, \texttt{spanId}), WARN for 4xx and ERROR for 5xx. \textbf{Traces}: every request exported over OTLP to Jaeger; the deliberate \texttt{/api/tasks/fail} endpoint shows the exception in the span, and its \texttt{traceId} matches its log line. \textbf{Health}: liveness and readiness groups, used by the Docker health check and the Kubernetes probes.
+
+\section{Security}
+\begin{tabularx}{\linewidth}{@{}p{3.6cm}rrrL@{}}
+\toprule
+Scan & Found & Fixed & Accepted & Main findings and fixes \\ \midrule
+CodeQL (SAST) & 7 & 7 & 0 & unpinned third-party actions \(\to\) pinned by SHA; log injection \(\to\) line breaks stripped (\texttt{\textbackslash R}) \\
+Trivy (deps + image) & 59 & 59 & 0 & all in the Alpine base image (busybox, openssl) \(\to\) \texttt{apk upgrade} at build \\
+ZAP (DAST) & 5 & 2 & 3 & missing \texttt{nosniff} and CORP headers \(\to\) added; 3 alerts only on the deliberate 500, excluded for that URL \\
+\bottomrule
+\end{tabularx}
+
+\section{Kubernetes}
+Namespace with the Pod Security Standard \emph{restricted} enforced, so an unhardened pod is rejected by the API server. Deployment: 2 replicas; startup, liveness and readiness probes on Actuator; requests 100m\,/\,256\,Mi, limits 1 CPU\,/\,512\,Mi (heap 371\,MiB); non-root, read-only root filesystem, all capabilities dropped, seccomp, no service-account token; Prometheus annotations. ClusterIP service reached with \texttt{port-forward}. Measured from inside the cluster: a deleted pod is replaced in about 9\,s, and 1000/1000 requests succeeded during a rolling update and rollback.
+
+\section{Lessons learned}
+\begin{itemize}
+  \item \textbf{A green check can be empty.} CodeQL reported 0 alerts on the PR and 6 after merge: on PRs it only reports changed lines. The first log-injection fix was not recognized as a sanitizer either. Now every result is checked (files scanned, alert closed), not assumed.
+  \item \textbf{Containers need limits.} Without a memory limit the JVM sized its heap from the host (17.4\,GiB max); with 512\,MiB it is 371\,MiB, in Compose and Kubernetes alike.
+  \item \textbf{Zero downtime has to be measured.} 5 of 900 requests failed during a rollout until a 5\,s \texttt{preStop} pause covered the routing delay (then 0/1000). A first measurement through \texttt{port-forward} was wrong: it follows one pod and breaks when that pod is replaced.
+  \item \textbf{The base image is part of our attack surface.} A pinned, official image carried 59 known CVEs six weeks after its release.
+  \item \textbf{External services fail.} Maven Central rate-limited shared runners (HTTP 429) three times; reading the log before changing code, then a cache that falls back to the previous key, fixed it.
+  \item \textbf{New major versions break habits.} Boot~4 renamed tracing properties and enabled a strict Jackson~3 default; Jaeger~2 dropped the API Grafana's plugin uses. Each was found by reading release notes and logs.
+\end{itemize}
+
+\end{document}
